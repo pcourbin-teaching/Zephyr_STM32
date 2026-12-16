@@ -20,10 +20,10 @@ typedef struct task_t
 	char name[20];
 	struct k_thread thread_p;
 	struct z_thread_stack_element *thread_stack;
-	int start;
-	int period;
-	int cpu;
-	int priority;
+	uint32_t start;	 // First release (ms)
+	uint32_t period; // Period (ms)
+	uint16_t cpu;	 // CPU time (ms), 65535 max
+	int8_t priority; // Signed: negative priorities are used by cooperative threads
 	uint8_t led0;
 	uint8_t led1;
 } task;
@@ -44,6 +44,7 @@ static const struct gpio_dt_spec led0 = GPIO_DT_SPEC_GET(LED0_NODE, gpios);
 static const struct gpio_dt_spec led1 = GPIO_DT_SPEC_GET(LED1_NODE, gpios);
 
 uint32_t cal = 1000;
+int64_t origin; // Common time origin of all the tasks (ms since boot)
 
 void update_leds(uint8_t led0_val, uint8_t led1_val)
 {
@@ -68,39 +69,46 @@ void calibrateBurnCPU()
 	update_leds(1, 1);
 
 	uint32_t objective_ms = 1000;
-	uint32_t mesured_time = k_uptime_get();
-	burnCPU(objective_ms, 1, 1);
-	mesured_time = k_uptime_get() - mesured_time;
-	cal = cal * objective_ms / mesured_time;
+	uint32_t start = k_cycle_get_32();
+	burnCPU(objective_ms, 1, 0); // Same LED pattern as the tasks: setting and clearing a pin take different times
+	uint32_t mesured_time_us = k_cyc_to_us_floor32(k_cycle_get_32() - start);
+	cal = (uint64_t)cal * objective_ms * USEC_PER_MSEC / mesured_time_us;
 	update_leds(0, 0);
 }
 
 static void generic_task_entry(void *p1, void *p2, void *p3)
 {
 	char *name = ((task *)p1)->name;
-	uint16_t start = ((task *)p1)->start;
-	uint16_t period = ((task *)p1)->period;
+	uint32_t start = ((task *)p1)->start;
+	uint32_t period = ((task *)p1)->period;
 	uint16_t cpu = ((task *)p1)->cpu;
 	uint8_t led0 = ((task *)p1)->led0;
 	uint8_t led1 = ((task *)p1)->led1;
 
+	// The first release is given by the delay of k_thread_create, the timer gives the next ones.
+	// Use the expected release time and not the current time: this task may have
+	// waited for a higher priority task before running this line.
 	struct k_timer timer;
 	k_timer_init(&timer, NULL, NULL);
-	k_timer_start(&timer, K_MSEC(start), K_MSEC(period));
+	k_timer_start(&timer, K_TIMEOUT_ABS_MS(origin + start + period), K_MSEC(period));
+
 	LOG_INF("Run task %s - Priority %d", name, ((task *)p1)->priority);
 	while (1)
 	{
-		k_timer_status_sync(&timer);
 		LOG_INF("START task %s", name);
+		uint32_t start_cycles = k_cycle_get_32();
 		burnCPU(cpu, led0, led1);
-		LOG_INF("END task %s", name);
+		// Response time (includes preemption by other threads)
+		uint32_t duration_us = k_cyc_to_us_floor32(k_cycle_get_32() - start_cycles);
+		LOG_INF("END task %s - %u us", name, duration_us);
 		update_leds(0, 0);
+		k_timer_status_sync(&timer); // Wait for the next period
 	}
 }
 
-uint8_t init_leds()
+int init_leds()
 {
-	uint8_t returned = 0;
+	int returned = 0;
 	if (!device_is_ready(led0.port) || !device_is_ready(led1.port))
 	{
 		returned = -1;
@@ -125,13 +133,15 @@ int main(void)
 	}
 
 	calibrateBurnCPU();
+
+	origin = k_uptime_get() + DELAY_START_TIME_MS;
 	for (i = 0; i < nb_task; i++)
 	{
-		LOG_INF("Prepare task %d\n\tstart %d\n\tperiod: %d\n\tcpu: %d\n\tpriority: %d\n", i, tasks[i].start, tasks[i].period, tasks[i].cpu, tasks[i].priority);
+		LOG_INF("Prepare task %d\n\tstart %u\n\tperiod: %u\n\tcpu: %u\n\tpriority: %d\n", i, tasks[i].start, tasks[i].period, tasks[i].cpu, tasks[i].priority);
 		k_thread_create(&tasks[i].thread_p, tasks[i].thread_stack, STACKSIZE,
 						generic_task_entry, (void *)&tasks[i], NULL, NULL,
 						K_PRIO_PREEMPT(tasks[i].priority), 0,
-						K_MSEC(DELAY_START_TIME_MS + tasks[i].start));
+						K_TIMEOUT_ABS_MS(origin + tasks[i].start)); // Delay before the first execution
 		k_thread_name_set(&tasks[i].thread_p, tasks[i].name);
 	}
 

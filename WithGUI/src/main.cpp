@@ -44,10 +44,12 @@ myBME680 bme680;
 #define TASK_START()                \
     k_timer_status_sync(&timer);    \
     LOG_DBG("START task %s", name); \
-    start = k_uptime_get_32();
+    start = k_cycle_get_32();
 
-#define TASK_END() \
-    LOG_DBG("END task %s - %dms", name, k_uptime_get_32() - start);
+// Response time of the iteration (includes preemption by other threads)
+#define TASK_END()                                                        \
+    uint32_t duration_us = k_cyc_to_us_floor32(k_cycle_get_32() - start); \
+    LOG_DBG("END task %s - %u us", name, duration_us);
 
 
 static void display_task(void *p1, void *p2, void *p3)

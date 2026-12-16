@@ -96,9 +96,9 @@ void sw0_pressed_callback(const struct device *dev, struct gpio_callback *cb, ui
     }
 }
 
-uint8_t init_leds()
+int init_leds()
 {
-    uint8_t returned = 0;
+    int returned = 0;
     if (!device_is_ready(led0.port) || !device_is_ready(led1.port))
     {
         LOG_ERR("Error: LEDs devices are not ready (%s / %s)", led0.port->name, led1.port->name);
@@ -113,9 +113,9 @@ uint8_t init_leds()
     return returned;
 }
 
-uint8_t init_switches()
+int init_switches()
 {
-    uint8_t returned = 0;
+    int returned = 0;
 
     if (!device_is_ready(sw0.port))
     {
@@ -158,12 +158,15 @@ int main(void)
     k_thread_create(&led0_t, led0_stack, K_THREAD_STACK_SIZEOF(led0_stack),
                     led0_task, NULL, NULL, NULL,
                     1, 0, K_NO_WAIT);
+    k_thread_name_set(&led0_t, "led0");
     k_thread_create(&led1_t, led1_stack, K_THREAD_STACK_SIZEOF(led1_stack),
                     led1_task, NULL, NULL, NULL,
                     2, 0, K_NO_WAIT);
+    k_thread_name_set(&led1_t, "led1");
     k_thread_create(&sw0_t, sw0_stack, K_THREAD_STACK_SIZEOF(sw0_stack),
                     sw0_task, NULL, NULL, NULL,
                     3, 0, K_NO_WAIT);
+    k_thread_name_set(&sw0_t, "sw0");
     
     return 0;
 }
