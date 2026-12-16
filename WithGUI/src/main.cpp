@@ -89,9 +89,9 @@ static void bme680_task(void *p1, void *p2, void *p3)
 
 int main(void)
 {
-	struct k_thread display_t;
+	static struct k_thread display_t;
     k_tid_t display_tid;
-	struct k_thread bme680_t;
+	static struct k_thread bme680_t;
     k_tid_t bme680_tid;
 
 	display.init(display_dev, true);

@@ -21,7 +21,7 @@ void myDisplay::lv_create_logo()
 
 void myDisplay::lv_create_btn_clear()
 {
-    /* https://docs.lvgl.io/8.3/widgets/core/btn.html */
+    /* https://docs.lvgl.io/9.6/widgets/button.html */
     /*Init the style for the default state*/
     static lv_style_t style;
     lv_style_init(&style);

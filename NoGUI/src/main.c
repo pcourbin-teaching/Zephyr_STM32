@@ -148,7 +148,7 @@ uint8_t init_switches()
 int main(void)
 {
 
-    struct k_thread led0_t, led1_t, sw0_t;
+    static struct k_thread led0_t, led1_t, sw0_t;
     if (init_leds() < 0 || init_switches() < 0)
     {
         LOG_ERR("Error: %s", "LED or Switch init failed");
