@@ -60,7 +60,7 @@ int main(void)
 		display.chart_add_temperature(bme680.get_temperature());
 		display.chart_add_humidity(bme680.get_humidity());
 
-		sprintf(text, "T:%d.%02d°C \t H:%d.%02d\% \t A:%04d",
+		sprintf(text, "T:%d.%02d°C \t H:%d.%02d%% \t A:%04d",
 				bme680.temperature.val1, bme680.temperature.val2 / 10000,
 				bme680.humidity.val1, bme680.humidity.val2 / 10000,
 				adc.get_value());

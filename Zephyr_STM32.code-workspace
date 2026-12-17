@@ -1,0 +1,30 @@
+{
+  "folders": [
+    {
+      "path": "NoGUI"
+    },
+    {
+      "path": "PeriodicTasks"
+    },
+    {
+      "path": "WithGUI"
+    },
+    {
+      "path": "Samples"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/.pio": true
+    },
+    "platformio-ide.activateProjectOnTextEditorChange": false
+  },
+  "extensions": {
+    "recommendations": [
+      "platformio.platformio-ide"
+    ],
+    "unwantedRecommendations": [
+      "ms-vscode.cpptools-extension-pack"
+    ]
+  }
+}

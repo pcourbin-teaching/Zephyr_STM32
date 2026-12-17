@@ -22,12 +22,17 @@
     };
 };
 
-/* https://docs.zephyrproject.org/4.1.0/build/dts/api/bindings/adc/st,stm32-adc.html */
+/* https://docs.zephyrproject.org/4.5.0/build/dts/api/bindings/adc/st,stm32-adc.html */
+/* Since Zephyr 4.5, clock settings are on the common block shared by ADC1/2/3 */
+&adc123_common {
+    st,adc-clock-source = "SYNC";
+    st,adc-prescaler = <4>;
+    status = "okay";
+};
+
 &adc1 {
     pinctrl-0 = <&adc1_in1_pa1>;
     pinctrl-names = "default";
-    st,adc-clock-source = "SYNC";
-    st,adc-prescaler = <4>;
     status = "okay";
 };
 
